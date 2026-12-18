@@ -1,3 +1,4 @@
+from datetime import date
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session, select
@@ -10,6 +11,7 @@ from app.models import (
 )
 from app.database import create_db_and_tables, get_session
 from app.streaks import calculate_streaks
+
 
 app = FastAPI(title="Habit Tracker API")
 app.add_middleware(
