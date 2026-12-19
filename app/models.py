@@ -18,6 +18,12 @@ class HabitRead(HabitBase):
     current_streak: int = 0
     longest_streak: int = 0
 
+class HabitRead(HabitBase):
+    id: int
+    current_streak: int = 0
+    longest_streak: int = 0
+    completed_dates: List[str] = []
+    
 class HabitUpdate(SQLModel):
     name: Optional[str] = None
     description: Optional[str] = None
