@@ -1,9 +1,12 @@
 import os
 from sqlmodel import create_engine, Session, SQLModel
 
-DATABASE_URL = os.getenv("DATABASE_URL")  # Railway сам даст эту переменную
+# Если есть DATABASE_URL — используем её, иначе локальный SQLite
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./habit_tracker.db")
 
-engine = create_engine(DATABASE_URL, echo=True)
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+
+engine = create_engine(DATABASE_URL, connect_args=connect_args, echo=True)
 
 def create_db_and_tables():
     SQLModel.metadata.create_all(engine)
