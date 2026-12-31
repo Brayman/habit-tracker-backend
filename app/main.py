@@ -1,13 +1,14 @@
 from datetime import date, datetime, timezone
 from fastapi import FastAPI, HTTPException, Depends, Query
 from fastapi.middleware.cors import CORSMiddleware
-from sqlmodel import Session, select, SQLModel, col
+from sqlmodel import Session, select, SQLModel, col, delete
 from typing import List, Optional
 from pydantic import field_validator
 
 from app.models import (
     Habit, HabitCreate, HabitRead, HabitUpdate,
-    HabitCompletion, HabitCompletionCreate, HabitCompletionRead, HabitEvent
+    HabitCompletion, HabitCompletionCreate, HabitCompletionRead,
+    HabitEvent, HabitStats
 )
 from app.database import create_db_and_tables, get_session
 from app.streaks import calculate_streaks
@@ -16,7 +17,7 @@ from app.events import log_event
 
 class LogRead(SQLModel):
     id: int
-    habit_id: int
+    habit_id: Optional[int] = None
     habit_name: Optional[str] = None
     event_type: str
     event_date: Optional[date] = None
@@ -106,7 +107,10 @@ def read_logs(limit: int = Query(100, ge=1, le=500), session: Session = Depends(
         .limit(limit)
     ).all()
     return [
-        LogRead(**event.model_dump(), habit_name=name)
+        LogRead(
+            **event.model_dump(),
+            habit_name=name if name is not None else (event.payload or {}).get("name"),
+        )
         for event, name in rows
     ]
 
@@ -158,7 +162,16 @@ def delete_habit(habit_id: int, session: Session = Depends(get_session)):
     habit = session.get(Habit, habit_id)
     if not habit:
         raise HTTPException(status_code=404, detail="Habit not found")
+
+    habit_name = habit.name
+
+    session.exec(delete(HabitCompletion).where(col(HabitCompletion.habit_id) == habit_id))
+    session.exec(delete(HabitStats).where(col(HabitStats.habit_id) == habit_id))
+    session.exec(delete(HabitEvent).where(col(HabitEvent.habit_id) == habit_id))
     session.delete(habit)
+
+    log_event(session, None, "deleted", payload={"name": habit_name})
+    
     session.commit()
     return {"ok": True}
 

@@ -7,7 +7,7 @@ def utc_now() -> datetime:
 
 class HabitEvent(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    habit_id: int = Field(foreign_key="habit.id", index=True)
+    habit_id: Optional[int] = Field(default=None, foreign_key="habit.id", index=True)
     event_type: str  # "completed", "uncompleted", "created", "updated"
     event_date: Optional[date] = None  # дата отметки (для completed/uncompleted)
     payload: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))

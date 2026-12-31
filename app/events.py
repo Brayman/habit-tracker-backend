@@ -5,7 +5,7 @@ from app.models import HabitEvent
 
 def log_event(
     session: Session,
-    habit_id: int,
+    habit_id: Optional[int],
     event_type: str,
     event_date: Optional[date] = None,
     payload: Optional[dict] = None,
